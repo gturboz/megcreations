@@ -22,6 +22,17 @@
   var TAG_OPTIONS = ['One off','Found by Meg'];
   var MAX_PHOTOS = 3;
   var NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+  var LOGO_TAP_COUNT = 5;          // taps on the nav logo that open the studio gate
+  var LOGO_TAP_WINDOW_MS = 2000;   // ...within this long, so stray clicks never count
+  var logoTapCount = 0, logoTapLast = 0;
+  /* the four portfolio pieces, shared by the hero pinboard and the portfolio section */
+  var PORTFOLIO_PINS = [
+      {photo: PORTFOLIO_PHOTO_1, alt:'Black-painted console with an oiled oak top, three drawers and open shelving below', title:'Black & oak console', desc:'Painted base and oiled oak top, with three deep drawers and open shelving below.', rot:2, color:'yellow'},
+      {photo: PORTFOLIO_PHOTO_2, alt:'Slim two-drawer console with an oak top and dark painted frame', title:'Slim hallway console', desc:'Two oak drawers on a dark painted frame, finished with an open shelf underneath.', rot:-2, color:'pink'},
+      {photo: PORTFOLIO_PHOTO_3, alt:'A matching pair of sage-green two-drawer bedside tables', title:'Sage bedside pair', desc:'A matching pair, stripped back and repainted in a soft sage with new handles.', rot:1.5, color:'blue'},
+      {photo: PORTFOLIO_PHOTO_4, alt:'Dove-grey two-drawer bedside table', title:'Grey bedside table', desc:'Two deep drawers in dove grey, simple and sturdy, ready for a new room.', rot:-1.5, color:'yellow'}
+  ];
+
 
   var ACCENTS = ['blue','pink','yellow','sage'];
   var CATEGORY_ACCENT = {};
@@ -146,12 +157,7 @@
 
   /* ========== rendering: public content ========== */
   function renderHeader(){
-    var pins = [
-      {photo: PORTFOLIO_PHOTO_1, alt:'Black-painted console with an oiled oak top, three drawers and open shelving below', title:'Black & oak console', rot:2, color:'yellow'},
-      {photo: PORTFOLIO_PHOTO_2, alt:'Slim two-drawer console with an oak top and dark painted frame', title:'Slim hallway console', rot:-2, color:'pink'},
-      {photo: PORTFOLIO_PHOTO_3, alt:'A matching pair of sage-green two-drawer bedside tables', title:'Sage bedside pair', rot:1.5, color:'blue'},
-      {photo: PORTFOLIO_PHOTO_4, alt:'Dove-grey two-drawer bedside table', title:'Grey bedside table', rot:-1.5, color:'yellow'}
-    ];
+    var pins = PORTFOLIO_PINS;
     return '' +
     '<header class="hero wrap">' +
       '<div class="hero-inner hero-anim">' +
@@ -168,14 +174,14 @@
             '<span class="plate-heading">Creations</span>' +
           '</span>' +
           '<div class="pinboard-frame hero-pinboard-frame"><div class="pinboard">' +
-            pins.map(function(p){
+            pins.map(function(p, i){
               return '' +
               '<div class="pin-item" style="--pin-rot:' + p.rot + 'deg;">' +
                 '<span class="pin-dot pin-dot-' + p.color + '"></span>' +
-                '<div class="polaroid-frame pin-photo">' +
+                '<button type="button" class="polaroid-frame pin-photo pin-zoom-btn" data-pin-zoom="' + i + '" aria-label="View ' + escapeHtml(p.title) + ' larger">' +
                   '<img src="' + p.photo + '" alt="' + escapeHtml(p.alt) + '" loading="lazy">' +
                   '<span class="polaroid-caption"><strong>' + escapeHtml(p.title) + '</strong></span>' +
-                '</div>' +
+                '</button>' +
               '</div>';
             }).join('') +
           '</div></div>' +
@@ -324,6 +330,7 @@
       '<div class="admin-banner-actions">' +
         '<button type="button" class="nav-pill nav-pill-sage admin-btn" id="banner-add-btn">+ Add a piece</button>' +
         '<button type="button" class="nav-pill nav-pill-studio admin-btn" id="exit-admin-inline">exit studio ✕</button>' +
+        (ghToken() ? '<button type="button" class="nav-pill nav-pill-studio admin-btn" id="forget-token-btn">forget token</button>' : '') +
       '</div></div>';
   }
 
@@ -364,24 +371,19 @@
   }
 
   function renderPortfolio(){
-    var pins = [
-      {photo: PORTFOLIO_PHOTO_1, alt:'Black-painted console with an oiled oak top, three drawers and open shelving below', title:'Black & oak console', desc:'Painted base and oiled oak top, with three deep drawers and open shelving below.', rot:2, color:'yellow'},
-      {photo: PORTFOLIO_PHOTO_2, alt:'Slim two-drawer console with an oak top and dark painted frame', title:'Slim hallway console', desc:'Two oak drawers on a dark painted frame, finished with an open shelf underneath.', rot:-2, color:'pink'},
-      {photo: PORTFOLIO_PHOTO_3, alt:'A matching pair of sage-green two-drawer bedside tables', title:'Sage bedside pair', desc:'A matching pair, stripped back and repainted in a soft sage with new handles.', rot:1.5, color:'blue'},
-      {photo: PORTFOLIO_PHOTO_4, alt:'Dove-grey two-drawer bedside table', title:'Grey bedside table', desc:'Two deep drawers in dove grey, simple and sturdy, ready for a new room.', rot:-1.5, color:'yellow'}
-    ];
+    var pins = PORTFOLIO_PINS;
     return '' +
     '<section class="section portfolio" id="portfolio">' +
       '<div class="section-head portfolio-title-head"><h2 class="plate-heading-wrap"><span class="plate-chip plate-chip-pink">The</span><span class="plate-heading">Creations</span></h2></div>' +
       '<div class="pinboard-frame"><div class="pinboard">' +
-        pins.map(function(p){
+        pins.map(function(p, i){
           return '' +
           '<div class="pin-item" style="--pin-rot:' + p.rot + 'deg;">' +
             '<span class="pin-dot pin-dot-' + p.color + '"></span>' +
-            '<div class="polaroid-frame pin-photo">' +
+            '<button type="button" class="polaroid-frame pin-photo pin-zoom-btn" data-pin-zoom="' + i + '" aria-label="View ' + escapeHtml(p.title) + ' larger">' +
               '<img src="' + p.photo + '" alt="' + escapeHtml(p.alt) + '" loading="lazy">' +
               '<span class="polaroid-caption"><strong>' + escapeHtml(p.title) + '</strong></span>' +
-            '</div>' +
+            '</button>' +
           '</div>';
         }).join('') +
       '</div></div>' +
@@ -552,6 +554,9 @@
     return (owner && repo) ? {owner:owner, repo:repo} : null;
   }
   function ghToken(){ try{ return localStorage.getItem('megGhToken') || ''; }catch(e){ return ''; } }
+  // a real sign-out: the token is the only thing actually guarding the live site,
+  // so leaving it in localStorage after Meg is done is the risk worth closing.
+  function forgetGhToken(){ try{ localStorage.removeItem('megGhToken'); }catch(e){} }
   function ghApi(path){ var r = ghRepo(); return 'https://api.github.com/repos/' + r.owner + '/' + r.repo + path; }
   function ghHeaders(extra){
     var h = {'Authorization':'Bearer ' + ghToken(), 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
@@ -721,6 +726,34 @@
       '</div>';
   }
   function closeModal(){ byId('modal-root').innerHTML = ''; }
+
+  /* ========== lightbox: tap a portfolio polaroid to see it big ========== */
+  var pinZoomEsc = null;
+  function closePinZoom(){
+    if (pinZoomEsc){ document.removeEventListener('keydown', pinZoomEsc); pinZoomEsc = null; }
+    try{ document.documentElement.style.overflow = ''; }catch(e){}
+    closeModal();
+  }
+  function openPinZoom(i){
+    var p = PORTFOLIO_PINS[i];
+    if (!p) return;
+    byId('modal-root').innerHTML = '' +
+      '<div class="overlay pin-zoom-overlay" id="pin-zoom-overlay" role="dialog" aria-modal="true" aria-label="' + escapeHtml(p.title) + '">' +
+        '<div class="pin-zoom-sheet">' +
+          '<button type="button" class="close-x pin-zoom-close" data-close="pin-zoom" aria-label="Close">\u2715</button>' +
+          '<div class="polaroid-frame pin-zoom-photo">' +
+            '<img src="' + p.photo + '" alt="' + escapeHtml(p.alt) + '">' +
+            '<span class="polaroid-caption"><strong>' + escapeHtml(p.title) + '</strong></span>' +
+          '</div>' +
+          (p.desc ? '<p class="pin-zoom-desc">' + escapeHtml(p.desc) + '</p>' : '') +
+        '</div>' +
+      '</div>';
+    try{ document.documentElement.style.overflow = 'hidden'; }catch(e){}
+    pinZoomEsc = function(e){ if (e.key === 'Escape'){ closePinZoom(); } };
+    document.addEventListener('keydown', pinZoomEsc);
+    var btn = document.querySelector('.pin-zoom-close');
+    if (btn) try{ btn.focus(); }catch(e){}
+  }
 
   /* ========== modal: pin gate ========== */
   function openPinGate(){
@@ -981,6 +1014,29 @@
     var toggleSoldView = t.closest && t.closest('#toggle-sold-view');
     if (toggleSoldView){ showSold = !showSold; rerenderRoot(); return; }
 
+    // tapping the nav logo a few times quickly opens the studio PIN gate.
+    // a single tap must stay a plain "back to top" link for visitors.
+    var mark = t.closest && t.closest('.topnav-mark');
+    if (mark && !adminUnlocked){
+      var now = Date.now();
+      if (now - logoTapLast > LOGO_TAP_WINDOW_MS) logoTapCount = 0;
+      logoTapLast = now;
+      logoTapCount++;
+      if (logoTapCount >= LOGO_TAP_COUNT){
+        logoTapCount = 0;
+        e.preventDefault();
+        openPinGate();
+        return;
+      }
+    }
+
+    if (t.closest && t.closest('#forget-token-btn')){
+      forgetGhToken();
+      rerenderRoot();
+      toast('Token forgotten. You\u2019ll be asked for it next time you save.');
+      return;
+    }
+
     var studioLink = t.closest && (t.closest('#studio-nav-btn') || t.closest('#exit-admin-inline'));
     if (studioLink){
       if (adminUnlocked){
@@ -993,6 +1049,9 @@
       return;
     }
 
+    var pinZoom = t.closest && t.closest('[data-pin-zoom]');
+    if (pinZoom){ openPinZoom(Number(pinZoom.getAttribute('data-pin-zoom'))); return; }
+
     var flipBtn = t.closest && t.closest('[data-flip]');
     if (flipBtn){ flipCardPhoto(flipBtn.closest('.card-photo-wrap'), Number(flipBtn.getAttribute('data-flip'))); return; }
 
@@ -1000,8 +1059,9 @@
     if (card && !t.closest('.admin-strip')){ openDetail(card.getAttribute('data-open')); return; }
 
     var closeBtn = t.closest && t.closest('[data-close]');
-    if (closeBtn){ closeModal(); return; }
+    if (closeBtn){ if (closeBtn.getAttribute('data-close') === 'pin-zoom'){ closePinZoom(); } else { closeModal(); } return; }
 
+    if (t.id === 'pin-zoom-overlay'){ closePinZoom(); return; }
     if (t.id === 'detail-overlay' || t.id === 'pin-overlay' || t.id === 'form-overlay'){ closeModal(); return; }
 
     if (t.closest && t.closest('#paint-egg-btn')){ playPaint(); return; }
