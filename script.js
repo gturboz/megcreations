@@ -335,6 +335,7 @@
   }
 
   function renderShopByType(){
+    return ''; // removed at Meg's request
     var cats = usedCategories(false);
     if (!cats.length) return '';
     return '' +
