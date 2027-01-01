@@ -1,0 +1,12 @@
+{
+  "name": "megcreations",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "megcreations.co.uk", "custom_domain": true },
+    { "pattern": "megsstudio.co.uk", "custom_domain": true }
+  ]
+}
