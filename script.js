@@ -867,11 +867,11 @@
   function openTextEditor(el){
     var key = el.getAttribute('data-edit');
     sheet('Change wording', '<form id="text-form"><div class="field"><textarea id="t-value" maxlength="600">' + escapeHtml(plainText(el)) + '</textarea></div>' +
+      '<p>Leave it empty to show no text.</p>' +
       '<button class="btn btn-block" type="submit">Save</button></form>');
     byId('text-form').addEventListener('submit', function(e){
       e.preventDefault();
       var v = byId('t-value').value.trim();
-      if (!v) return;
       remember(); state.texts = state.texts || {};
       state.texts[key] = v;
       closeModal(); rerenderRoot(); saved();
