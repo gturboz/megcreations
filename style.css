@@ -749,3 +749,6 @@
   .custom-block{ text-align:center; } .custom-block img{ margin:0 auto 16px; max-width:min(520px,100%); border-radius:var(--radius); }
   .custom-block p{ max-width:60ch; margin:0 auto; }
   body.editing #toast-root{ bottom:84px; }
+
+/* before & after: photos speak for themselves */
+.ba-caption, .ba-note{ display:none !important; }
